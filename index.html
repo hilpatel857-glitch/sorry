@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#241220">
+<title>Operation: Forgiveness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#E3A857;
+    --rose:#D4657A;
+    --cream:#FBEFE6;
+    --plum:#241220;
+    --panel:#341c2e;
+    --blush:#F3C9C0;
+    --muted:#B79AA6;
+  }
+  *{box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent;}
+  html{ scroll-behavior:smooth; }
+  html,body{ min-height:100%; overscroll-behavior:none; }
+  body{
+    margin:0;
+    background:var(--plum);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    position:relative;
+    touch-action:manipulation;
+    -webkit-overflow-scrolling:touch;
+  }
+  .start-overlay{
+    position:fixed; inset:0; z-index:20;
+    background:var(--plum);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:1rem; text-align:center; padding:8vw;
+    transition:opacity 0.5s ease, visibility 0.5s ease;
+  }
+  .start-overlay.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+  .start-overlay .pulse-heart{ font-size:2.6rem; animation:pulse-heart 1.4s ease-in-out infinite; }
+  @keyframes pulse-heart{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.15); } }
+  .start-overlay p{ color:var(--muted); font-size:0.95rem; max-width:26ch; }
+  .start-overlay .start-label{
+    font-family:'Fraunces',serif; font-style:italic; font-weight:600;
+    font-size:1.3rem; color:var(--gold);
+  }
+  .bg-glow{
+    position:fixed; inset:-20%; z-index:0; filter:blur(70px); opacity:0.7;
+    background:
+      radial-gradient(circle at 25% 30%, rgba(212,101,122,0.5), transparent 40%),
+      radial-gradient(circle at 75% 70%, rgba(227,168,87,0.35), transparent 45%);
+  }
+  .stage{
+    position:relative; z-index:1;
+    width:min(92vw, 460px);
+    min-height:100svh;
+    margin:0 auto;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:6vh 6vw;
+    text-align:center;
+  }
+  @media (min-width:700px){
+    .stage{ width:min(80vw, 640px); }
+  }
+  @media (min-width:1100px){
+    .stage{ width:min(60vw, 720px); }
+  }
+  .eyebrow{
+    font-size:0.75rem; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--rose); font-weight:700; margin-bottom:0.5rem;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:600; font-style:italic;
+    font-size:clamp(1.4rem,5vw,2rem); margin:0 0 1.6rem; max-width:19ch;
+  }
+
+  /* PHASE 1: smash */
+  .phase{ display:flex; flex-direction:column; align-items:center; width:100%; }
+  .phase.hidden{ display:none; }
+
+  .smash-zone{
+    position:relative; width:220px; height:220px; margin:1rem 0 1.6rem;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .smash-badge{
+    width:180px; height:180px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #4a2338, #2b1420);
+    border:3px solid rgba(227,168,87,0.4);
+    display:flex; align-items:center; justify-content:center;
+    font-size:4.5rem;
+    position:relative; overflow:hidden;
+    transition:transform 0.08s ease;
+  }
+  .smash-badge.shake{ animation:shake 0.25s ease; }
+  @keyframes shake{
+    0%,100%{ transform:translate(0,0) rotate(0); }
+    25%{ transform:translate(-4px,2px) rotate(-2deg); }
+    50%{ transform:translate(4px,-2px) rotate(2deg); }
+    75%{ transform:translate(-3px,-2px) rotate(-1deg); }
+  }
+  .crack{
+    position:absolute; inset:0; opacity:0; transition:opacity 0.15s ease;
+  }
+  .smash-badge.shatter{
+    animation:shatter-out 0.5s ease forwards;
+  }
+  @keyframes shatter-out{
+    0%{ transform:scale(1); opacity:1; }
+    100%{ transform:scale(1.4); opacity:0; }
+  }
+  .shard{
+    position:absolute; font-size:1.6rem; opacity:0; pointer-events:none;
+  }
+  .shard.fly{
+    animation:fly-out 0.7s ease forwards;
+  }
+  @keyframes fly-out{
+    0%{ opacity:1; transform:translate(0,0) rotate(0) scale(1); }
+    100%{ opacity:0; transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(0.4); }
+  }
+  .tap-label{
+    font-size:0.95rem; color:var(--muted); margin-top:0.4rem; min-height:1.4em;
+  }
+  .tap-count{
+    font-family:'Fraunces',serif; font-weight:700; color:var(--gold); font-size:1.1rem;
+  }
+  .hint-tap{ font-size:0.82rem; color:var(--muted); margin-top:1.4rem; opacity:0.7; }
+
+  /* PHASE 2: meter */
+  .meter-caption{
+    font-family:'Caveat',cursive; font-size:1.7rem; color:var(--blush);
+    min-height:2.4em; display:flex; align-items:center; justify-content:center;
+    max-width:26ch; margin-bottom:1.2rem; transition:opacity 0.2s ease;
+  }
+  .meter-track-wrap{
+    width:100%; display:flex; align-items:center; gap:12px; margin-bottom:0.6rem;
+  }
+  .meter-heart{ font-size:1.4rem; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none;
+    flex:1; height:10px; border-radius:10px;
+    background:linear-gradient(90deg, var(--rose), var(--gold));
+    background-size:200% 100%;
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:30px; height:30px; border-radius:50%;
+    background:var(--cream);
+    border:3px solid var(--rose);
+    cursor:grab;
+    box-shadow:0 4px 10px rgba(0,0,0,0.4);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:30px; height:30px; border-radius:50%;
+    background:var(--cream); border:3px solid var(--rose); cursor:grab;
+  }
+  .meter-pct{
+    font-family:'Fraunces',serif; font-weight:700; color:var(--gold); font-size:1rem;
+    min-width:3.4em; text-align:right;
+  }
+  .meter-hint{ font-size:0.82rem; color:var(--muted); margin-top:0.6rem; }
+
+  /* FINAL REVEAL */
+  .final-card{
+    margin-top:1.6rem; background:linear-gradient(160deg,#fff9f4,var(--blush));
+    color:#3a2129; border-radius:18px; padding:2rem 1.7rem;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    opacity:0; transform:translateY(16px) scale(0.96);
+    transition:opacity 0.5s ease, transform 0.5s ease;
+    max-height:0; overflow:hidden;
+  }
+  .final-card.show{
+    opacity:1; transform:translateY(0) scale(1); margin-top:1.6rem;
+    max-height:none;
+  }
+  .patch-tag{
+    font-family:'Courier New', monospace; font-size:0.68rem; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--rose);
+    background:rgba(212,101,122,0.14); display:inline-block;
+    padding:4px 10px; border-radius:6px; margin-bottom:0.9rem;
+    opacity:0;
+  }
+  .final-card h2{
+    font-family:'Fraunces',serif; font-weight:700; font-style:italic;
+    font-size:1.4rem; line-height:1.35; color:var(--rose); margin:0 0 1rem;
+    opacity:0;
+  }
+  .final-card p{ font-size:0.96rem; line-height:1.6; margin:0 0 0.85rem; text-align:left; opacity:0; }
+  .final-card .goodnight-line{
+    font-family:'Caveat',cursive; font-size:1.7rem; color:var(--rose); margin:0.6rem 0 0.4rem;
+  }
+  .final-card .sign{ font-family:'Caveat',cursive; font-size:1.4rem; margin-top:0.4rem; opacity:0; }
+
+  .final-card.show .patch-tag,
+  .final-card.show h2,
+  .final-card.show p,
+  .final-card.show .sign{
+    animation:fadeInUp 0.55s ease forwards;
+  }
+  .final-card.show .patch-tag{ animation-delay:0.05s; }
+  .final-card.show h2{ animation-delay:0.15s; }
+  .final-card.show p:nth-of-type(1){ animation-delay:0.30s; }
+  .final-card.show p:nth-of-type(2){ animation-delay:0.45s; }
+  .final-card.show p:nth-of-type(3){ animation-delay:0.60s; }
+  .final-card.show p:nth-of-type(4){ animation-delay:0.75s; }
+  .final-card.show p:nth-of-type(5){ animation-delay:0.90s; }
+  .final-card.show p:nth-of-type(6){ animation-delay:1.05s; }
+  .final-card.show p:nth-of-type(7){ animation-delay:1.20s; }
+  .final-card.show p:nth-of-type(8){ animation-delay:1.35s; }
+  .final-card.show p:nth-of-type(9){ animation-delay:1.50s; }
+  .final-card.show .sign{ animation-delay:1.65s; }
+
+  @keyframes fadeInUp{
+    from{ opacity:0; transform:translateY(10px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .float-emoji{
+    position:fixed; font-size:1.5rem; opacity:0; pointer-events:none; z-index:5;
+    animation:float-up 2.4s ease-in forwards;
+  }
+  @keyframes float-up{
+    0%{opacity:0; transform:translateY(0) scale(0.8);}
+    12%{opacity:1;}
+    100%{opacity:0; transform:translateY(-240px) scale(1.1);}
+  }
+
+  /* NIGHT OVERLAY (appears on final unlock) */
+  .night-overlay{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    opacity:0; transition:opacity 1.4s ease;
+  }
+  .night-overlay.active{ opacity:1; }
+  .star{
+    position:fixed; border-radius:50%; background:#fff; pointer-events:none;
+    animation:twinkle 2.6s ease-in-out infinite;
+  }
+  @keyframes twinkle{ 0%,100%{ opacity:0.15; } 50%{ opacity:0.9; } }
+  .moon{
+    position:fixed; top:5%; right:8%; font-size:1.8rem; z-index:0;
+    opacity:0; transition:opacity 1.4s ease;
+  }
+  .moon.active{ opacity:0.9; }
+
+  .confetti-piece{
+    position:fixed; top:-20px; opacity:0.95; pointer-events:none; z-index:5;
+    animation:confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall{
+    0%{ transform:translateY(0) translateX(0) rotate(0deg); opacity:1; }
+    100%{ transform:translateY(110vh) translateX(var(--drift,0px)) rotate(420deg); opacity:0.85; }
+  }
+
+  .mute-btn{
+    position:fixed; top:calc(16px + env(safe-area-inset-top)); left:16px; z-index:6;
+    width:44px; height:44px; border-radius:50%; border:none;
+    background:rgba(20,10,15,0.45); color:var(--cream); font-size:1.15rem;
+    cursor:pointer; opacity:0; pointer-events:none; transition:opacity 0.4s ease;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .mute-btn.show{ opacity:1; pointer-events:auto; }
+
+  .hint-tap, .meter-hint{ transition:opacity 0.4s ease; }
+  .hint-tap.fade, .meter-hint.fade{ opacity:0; }
+
+  @media (max-width:380px){
+    .smash-zone{ width:180px; height:180px; }
+    .smash-badge{ width:150px; height:150px; font-size:3.6rem; }
+    .final-card{ padding:1.6rem 1.3rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+</style>
+</head>
+<body>
+<div class="start-overlay" id="startOverlay">
+  <div class="pulse-heart">❤️</div>
+  <div class="start-label">Tap to begin</div>
+  <p>This one's got sound — turn it up.</p>
+</div>
+<div class="bg-glow"></div>
+
+<div class="stage">
+  <div class="eyebrow">operation: forgiveness</div>
+  <h1 id="mainHeading">Step one: destroy the evidence.</h1>
+
+  <!-- PHASE 1 -->
+  <div class="phase" id="phase1">
+    <div class="smash-zone" id="smashZone">
+      <div class="smash-badge" id="smashBadge">📵</div>
+    </div>
+    <div class="tap-count"><span id="tapCount">0</span> / 6 hits</div>
+    <div class="tap-label" id="tapLabel">Tap on the missed call emoji. It deserves it.</div>
+    <div class="hint-tap">👆 tap repeatedly to smash it to pieces</div>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="phase hidden" id="phase2">
+    <div class="meter-caption" id="meterCaption">Currently at: "still annoyed."</div>
+    <div class="meter-track-wrap">
+      <span class="meter-heart">💔</span>
+      <input type="range" id="meterRange" min="0" max="100" value="0">
+      <span class="meter-heart">❤️</span>
+    </div>
+    <div class="meter-pct" id="meterPct">0% forgiven</div>
+    <div class="meter-hint">drag me all the way right</div>
+
+    <div class="final-card" id="finalCard">
+      <div class="patch-tag">system log // patch notes v1.0.4</div>
+      <h2>Patch Notes From A Man Who Should've Just Answered The Phone 💀</h2>
+      <p>So I missed your call. A completely free action, by the way. No subscription required. No DLC needed. Just one tap. And somehow I failed it.</p>
+      <p>Instead of calling back like a normal, functioning adult, I spent an entire night creating 300 apologies like I was being paid by the word.</p>
+      <p>At this point, the missed call is no longer the problem. The problem is that I clearly have an unhealthy talent for turning small mistakes into major construction projects.</p>
+      <p>My sleep schedule is dead. My dignity is missing. My last brain cell is currently filing a restraining order against me.</p>
+      <p>Meanwhile, you somehow managed to become the reason behind all of this. Which is honestly unfair.</p>
+      <p>One missed call from you ruined my peace. One notification from you improves my mood. And one smile from you could probably erase all evidence of this entire investigation.</p>
+      <p>Anyway... forgiven or not, you're still elite. And yes, still my favorite person. Possibly my favorite distraction. Definitely my favorite problem.</p>
+      <p>Now if you'll excuse me, I've spent the whole night apologizing to one girl and somehow managed to miss sleep harder than I missed your call.</p>
+      <p class="goodnight-line">Goodnight, Amiti. 🌙❤️</p>
+      <div class="sign">If I wake up and find out you've read all 300 messages, I'm not sure whether I should be impressed by your patience or concerned about your free time. 😭</div>
+    </div>
+  </div>
+</div>
+
+<audio id="bgSong" src="song.mp3" preload="auto" loop></audio>
+<div class="night-overlay" id="nightOverlay"></div>
+<div class="moon" id="moonIcon">🌙</div>
+<button class="mute-btn" id="muteBtn" aria-label="Toggle music">🔈</button>
+
+<script>
+/* ---------- START OVERLAY: plays song the moment she taps in ---------- */
+const startOverlay = document.getElementById('startOverlay');
+startOverlay.addEventListener('click', beginExperience, { once:true });
+startOverlay.addEventListener('touchstart', beginExperience, { once:true });
+
+function beginExperience(){
+  startOverlay.classList.add('hidden');
+  startMusic();
+}
+
+/* ---------- PHASE 1: smash ---------- */
+const smashZone = document.getElementById('smashZone');
+const smashBadge = document.getElementById('smashBadge');
+const tapCountEl = document.getElementById('tapCount');
+const tapLabel = document.getElementById('tapLabel');
+const mainHeading = document.getElementById('mainHeading');
+const phase1 = document.getElementById('phase1');
+const phase2 = document.getElementById('phase2');
+
+const TAPS_NEEDED = 6;
+let taps = 0;
+const tapMessages = [
+  "Tap the missed call. It deserves it.",
+  "Nice hit. It's getting nervous.",
+  "Keep going. My dignity is already gone anyway.",
+  "It's cracking. So is my composure.",
+  "Almost there. One more should finish it off.",
+  "Last one. Make it count."
+];
+
+smashZone.addEventListener('click', ()=>{
+  if(taps >= TAPS_NEEDED) return;
+  taps++;
+  tapCountEl.textContent = taps;
+  document.querySelector('.hint-tap').classList.add('fade');
+  smashBadge.classList.remove('shake');
+  void smashBadge.offsetWidth;
+  smashBadge.classList.add('shake');
+  const scale = 1 - (taps/TAPS_NEEDED)*0.12;
+  smashBadge.style.transform = `scale(${scale})`;
+  tapLabel.textContent = tapMessages[Math.min(taps, tapMessages.length-1)];
+
+  if(taps >= TAPS_NEEDED){
+    setTimeout(shatter, 150);
+  }
+});
+
+function shatter(){
+  smashBadge.classList.add('shatter');
+  const pieces = ['📵','💥','✨','🕳️'];
+  for(let i=0;i<10;i++){
+    const s = document.createElement('div');
+    s.className = 'shard fly';
+    s.textContent = pieces[Math.floor(Math.random()*pieces.length)];
+    const rect = smashZone.getBoundingClientRect();
+    s.style.left = (rect.left + rect.width/2 - 10) + 'px';
+    s.style.top = (rect.top + rect.height/2 - 10) + 'px';
+    s.style.setProperty('--dx', (Math.random()*300-150)+'px');
+    s.style.setProperty('--dy', (Math.random()*300-150)+'px');
+    s.style.setProperty('--rot', (Math.random()*360-180)+'deg');
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 750);
+  }
+  setTimeout(()=>{
+    phase1.classList.add('hidden');
+    phase2.classList.remove('hidden');
+    mainHeading.textContent = 'Step two: drag me toward forgiveness.';
+  }, 450);
+}
+
+/* ---------- PHASE 2: meter ---------- */
+const meterRange = document.getElementById('meterRange');
+const meterCaption = document.getElementById('meterCaption');
+const meterPct = document.getElementById('meterPct');
+const finalCard = document.getElementById('finalCard');
+let unlocked = false;
+
+const captions = [
+  [0,  "Currently at: \"still annoyed.\""],
+  [15, "Progress. You've upgraded me from 'annoyed' to 'mildly amused.'"],
+  [35, "Getting warmer — almost as warm as my ears when I realized what I did."],
+  [55, "Halfway there. My charm is officially working overtime."],
+  [75, "So close. Don't stop now, my ego is on the line."],
+  [92, "Almost fully forgiven. One more inch..."],
+  [100,"Forgiveness: fully loaded."]
+];
+
+function getCaption(v){
+  let text = captions[0][1];
+  for(const [thresh, t] of captions){
+    if(v >= thresh) text = t;
+  }
+  return text;
+}
+
+meterRange.addEventListener('input', ()=>{
+  const v = parseInt(meterRange.value, 10);
+  document.querySelector('.meter-hint').classList.add('fade');
+  meterCaption.style.opacity = 0;
+  setTimeout(()=>{
+    meterCaption.textContent = getCaption(v);
+    meterCaption.style.opacity = 1;
+  }, 80);
+  meterPct.textContent = v + '% forgiven';
+  meterRange.style.backgroundPosition = `${100-v}% 0`;
+
+  if(v >= 100 && !unlocked){
+    unlocked = true;
+    finalCard.classList.add('show');
+    burstHearts();
+    confettiRain();
+    spawnNight();
+    startMusic();
+    muteBtn.classList.add('show');
+    setTimeout(()=>{
+      finalCard.scrollIntoView({ behavior:'smooth', block:'start' });
+    }, 350);
+  }
+});
+
+function spawnNight(){
+  const overlay = document.getElementById('nightOverlay');
+  const moon = document.getElementById('moonIcon');
+  for(let i=0;i<28;i++){
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random()*1.8 + 0.8;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.left = Math.random()*100 + 'vw';
+    star.style.top = Math.random()*70 + 'vh';
+    star.style.animationDelay = (Math.random()*2.6) + 's';
+    overlay.appendChild(star);
+  }
+  requestAnimationFrame(()=>{
+    overlay.classList.add('active');
+    moon.classList.add('active');
+  });
+}
+
+function burstHearts(){
+  const emojis = ['❤️','😏','✨','😘'];
+  for(let k=0;k<24;k++){
+    setTimeout(()=>{
+      const el = document.createElement('div');
+      el.className = 'float-emoji';
+      el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      el.style.left = (Math.random()*100) + 'vw';
+      el.style.top = (60 + Math.random()*30) + 'vh';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(), 2500);
+    }, k*70);
+  }
+}
+
+function confettiRain(){
+  const colors = ['#D4657A','#E3A857','#F3C9C0','#FBEFE6'];
+  for(let i=0;i<50;i++){
+    setTimeout(()=>{
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = Math.random()*100 + 'vw';
+      c.style.background = colors[Math.floor(Math.random()*colors.length)];
+      c.style.width = (Math.random()*5+5) + 'px';
+      c.style.height = (Math.random()*10+8) + 'px';
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      c.style.setProperty('--drift', (Math.random()*160-80)+'px');
+      c.style.animationDuration = (Math.random()*1.6+2.6) + 's';
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(), 4400);
+    }, i*35);
+  }
+}
+
+/* ---------- BACKGROUND MUSIC (your song.mp3) ---------- */
+const muteBtn = document.getElementById('muteBtn');
+const bgSong = document.getElementById('bgSong');
+
+function startMusic(){
+  if(!bgSong.paused) return;
+  bgSong.volume = 0.5;
+  const playPromise = bgSong.play();
+  if(playPromise !== undefined){
+    playPromise.then(()=>{
+      muteBtn.classList.add('show');
+    }).catch(()=>{
+      // autoplay blocked — let her tap the button to start it manually
+      muteBtn.textContent = '▶️';
+      muteBtn.classList.add('show');
+    });
+  }
+}
+
+muteBtn.addEventListener('click', ()=>{
+  if(bgSong.paused){
+    bgSong.play();
+    muteBtn.textContent = '🔈';
+  } else if(bgSong.muted){
+    bgSong.muted = false;
+    muteBtn.textContent = '🔈';
+  } else {
+    bgSong.muted = true;
+    muteBtn.textContent = '🔇';
+  }
+});
+</script>
+</body>
+</html>
